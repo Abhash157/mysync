@@ -6,7 +6,7 @@ MySync keeps a folder identical on all your devices. Save a file on one, and a f
 
 ## Install
 
-1. Download **MySync-Setup-0.2.0.exe** from the [Releases page](https://github.com/Abhash157/mysync/releases).
+1. Download **MySync-Setup-0.2.1.exe** from the [Releases page](https://github.com/Abhash157/mysync/releases).
 2. Run it. It installs just for you, with no administrator password, and opens MySync when it finishes.
 3. Windows may show **"Windows protected your PC"**, because this early version is not yet signed with a paid certificate. Choose **More info**, then **Run anyway**.
 4. The first time MySync starts, Windows Firewall asks if it may use your network. Tick **Private networks** and allow it. This is what lets your devices find each other at home or at work.
@@ -97,6 +97,8 @@ Files over 100 MB are skipped for now. The window lists them under the folder's 
 MySync keeps a hidden history of your files, so a synced folder uses roughly twice its size. When you add a very large folder, MySync warns you first.
 
 **Something else.**
+To see whether there is a newer version, choose **Settings → About → Check for updates**. It only checks when you ask, and offers to open the download page; it does not install anything itself.
+
 Open **Settings → About → Open log folder** and look at `mysync.log`; it is plain text and records what went wrong.
 
 ## Good to know

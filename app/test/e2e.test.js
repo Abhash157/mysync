@@ -187,6 +187,24 @@ try {
   await page.getByRole('button', { name: 'Save', exact: true }).nth(1).click();
   await page.getByText('Internet server saved').waitFor();
   await shot('10-settings');
+  // check for updates (GitHub and the dialog are stubbed)
+  await app.evaluate(({ net, dialog, shell }) => {
+    net.fetch = async () => new Response(JSON.stringify([{ tag_name: 'notes-v99.0.0' }, { tag_name: 'app-v98.0.0', html_url: 'https://github.com/x/y' }]));
+    globalThis.__box = dialog.showMessageBox;
+    dialog.showMessageBox = async (_win, options) => { globalThis.offered = options.message; return { response: 0 }; };
+    globalThis.__open = shell.openExternal;
+    shell.openExternal = async (url) => { globalThis.opened = url; };
+  });
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await until(async () => (await app.evaluate(() => globalThis.opened)) === 'https://github.com/x/y', 'download page opened');
+  assert.strictEqual(await app.evaluate(() => globalThis.offered), 'MySync 98.0.0 is available.');
+  await app.evaluate(({ net, dialog, shell }) => {
+    net.fetch = async () => new Response('[]');
+    dialog.showMessageBox = globalThis.__box;
+    shell.openExternal = globalThis.__open;
+  });
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await page.getByText(/is up to date/).waitFor();
 
   console.log('8. A folder can be put online and its code then includes the internet server...');
   await page.locator('.nav-item', { hasText: 'Notes' }).click();

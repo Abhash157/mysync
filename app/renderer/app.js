@@ -364,6 +364,7 @@ function settingsHtml() {
           <h2>About</h2>
           <div class="rows">
             <div class="row"><div class="grow"><div class="title">MySync ${esc(state.version)}</div><div class="sub">${state.engine.port ? `Listening for other devices on port ${esc(state.engine.port)}` : 'Not accepting connections from other devices right now'}</div></div>
+              <button class="btn" data-action="check-update">Check for updates</button>
               <button class="btn" data-action="open-logs">Open log folder</button></div>
           </div>
         </section>
@@ -947,6 +948,17 @@ const actions = {
   select: ({ root }) => {
     view = { name: 'folder', root };
     renderAll();
+  },
+  'check-update': async (_data, el) => {
+    el.disabled = true;
+    el.textContent = 'Checking...';
+    try {
+      toast(await api('app:update'));
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+    el.disabled = false;
+    el.textContent = 'Check for updates';
   },
   settings: () => {
     view = { name: 'settings', root: view.root };

@@ -1,10 +1,11 @@
-import { app, BrowserWindow, Tray, Menu, nativeImage, nativeTheme, ipcMain, dialog, shell, Notification, clipboard } from 'electron';
+import { app, BrowserWindow, Tray, Menu, nativeImage, nativeTheme, ipcMain, dialog, shell, Notification, clipboard, net } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './store.js';
 import { HostClient } from './host-client.js';
+import { newer, RELEASES } from './update.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(here, '..');
@@ -485,6 +486,22 @@ function registerIpc() {
     return snap;
   });
   handle('app:logs', () => shell.openPath(logDir()));
+  handle('app:update', async () => {
+    let releases;
+    try {
+      const res = await net.fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MySync' }, signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+      releases = await res.json();
+    } catch (err) {
+      throw new Error(`Could not check for updates: ${err.message}`);
+    }
+    const current = app.getVersion();
+    const found = newer(releases, current);
+    if (!found) return `MySync ${current} is up to date`;
+    const { response } = await dialog.showMessageBox(win, { type: 'info', buttons: ['Open download page', 'Later'], defaultId: 0, cancelId: 1, message: `MySync ${found.version} is available.`, detail: `You have ${current}. Quit MySync from the tray, then download and run the installer. Your folders stay as they are.` });
+    if (response === 0 && found.url.startsWith('https://github.com/')) await shell.openExternal(found.url);
+    return `MySync ${found.version} is available`;
+  });
   handle('onboarding:done', () => {
     store.set('onboarded', true);
     if (autoStartSupported()) app.setLoginItemSettings({ openAtLogin: !!store.get('autoStart'), args: ['--hidden'] });

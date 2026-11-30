@@ -35,6 +35,7 @@ const INVOKE = new Set([
   'cloud:unlink',
   'cloud:join',
   'app:logs',
+  'app:update',
   'onboarding:done',
 ]);
 
