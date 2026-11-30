@@ -6,7 +6,7 @@ MySync keeps a folder identical on all your devices. Save a file on one, and a f
 
 ## Install
 
-1. Download **MySync-Setup-0.1.0.exe** from the [Releases page](https://github.com/Abhash157/mysync/releases).
+1. Download **MySync-Setup-0.2.0.exe** from the [Releases page](https://github.com/Abhash157/mysync/releases).
 2. Run it. It installs just for you, with no administrator password, and opens MySync when it finishes.
 3. Windows may show **"Windows protected your PC"**, because this early version is not yet signed with a paid certificate. Choose **More info**, then **Run anyway**.
 4. The first time MySync starts, Windows Firewall asks if it may use your network. Tick **Private networks** and allow it. This is what lets your devices find each other at home or at work.
@@ -46,7 +46,7 @@ Your devices can also meet in cloud storage you already have, so they stay in sy
 1. Open **Settings → Cloud storage** and choose **Connect cloud storage**.
 2. Pick one:
    - A **cloud folder found on this PC** (OneDrive, Dropbox, Google Drive for desktop, MEGA...). Quickest: the cloud app does the uploading.
-   - **Google Drive** or **OneDrive**: your browser opens to sign in. MySync only gets access to its own folder, never the rest of your files.
+   - **Google Drive** or **OneDrive**: your browser opens to sign in. MySync only gets access to its own folder, never the rest of your files. The first time, MySync asks for your own Google or Microsoft app ID and shows how to create one.
    - **MEGA** (email and password) or **Nextcloud / WebDAV** (address, user name, app password).
 3. Open a folder, choose **Add another device**, and under **Also keep it in your cloud storage** choose **Keep in cloud**.
 4. On the other device, connect the same cloud storage, then choose **Join a folder → From cloud storage** and pick the folder.

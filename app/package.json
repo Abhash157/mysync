@@ -1,7 +1,7 @@
 {
   "name": "mysync-app",
   "productName": "MySync",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Keep your folders in sync across all your devices",
   "author": "Abhash Limbu",
   "private": true,
