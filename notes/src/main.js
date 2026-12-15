@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HostClient } from '../host/host-client.js';
 import { fold, COPY } from './fold.js';
-import { newer, RELEASES } from './update.js';
+import { spawn } from 'node:child_process';
+import { newer, install, RELEASES } from './update.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fsp = fs.promises;
@@ -18,7 +19,7 @@ app.setAppUserModelId('com.abhashlimbu.mynotes');
 // ------------------------------------------------------------------ config
 
 const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
-let cfg = { vault: null, session: {}, bounds: null, sync: { on: false, deviceName: '' } };
+let cfg = { vault: null, session: {}, bounds: null, sync: { on: false, deviceName: '' }, autoUpdate: false };
 
 function loadCfg() {
   try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(cfgFile(), 'utf8')) }; } catch {}
@@ -209,12 +210,12 @@ const handlers = {
   reveal(rel) { rel ? shell.showItemInFolder(abs(rel)) : shell.openPath(vaultDir()); },
   external(url) { if (/^(https?:|mailto:)/i.test(String(url))) shell.openExternal(url); },
 
+  getAutoUpdate: () => !!cfg.autoUpdate,
+  setAutoUpdate(on) { cfg.autoUpdate = !!on; saveCfg(); if (cfg.autoUpdate) autoUpdate(); return cfg.autoUpdate; },
   async checkUpdate() {
     let releases;
     try {
-      const res = await net.fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MyNotes' }, signal: AbortSignal.timeout(15000) });
-      if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-      releases = await res.json();
+      releases = await fetchReleases();
     } catch (err) {
       throw new Error(`Could not check for updates: ${err.message}`);
     }
@@ -226,6 +227,30 @@ const handlers = {
     return `MyNotes ${found.version} is available`;
   },
 };
+
+async function fetchReleases() {
+  const res = await net.fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MyNotes' }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+  return res.json();
+}
+
+// With "update automatically" on: look for a newer release now and then, install it quietly, and restart.
+let updating = false;
+async function autoUpdate() {
+  if (updating || !cfg.autoUpdate || !app.isPackaged || process.env.MYNOTES_VAULT) return;
+  updating = true;
+  try {
+    const found = newer(await fetchReleases(), app.getVersion());
+    if (found && (await install(found, { net, tmpdir: app.getPath('temp'), spawn, fs, path }))) {
+      try { win?.webContents.send('flush'); } catch {}
+      setTimeout(() => app.quit(), 1500);
+    }
+  } catch {
+    // Offline or GitHub unavailable: try again next time.
+  } finally {
+    updating = false;
+  }
+}
 
 // ------------------------------------------------------------------ sync
 // The sync engine runs in its own process and is only started once sync is turned on, so
@@ -456,6 +481,8 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   createWindow();
   if (cfg.sync.on) bootEngine().catch(() => {});
+  setTimeout(autoUpdate, 20000).unref();
+  setInterval(autoUpdate, 6 * 3600 * 1000).unref();
   nativeTheme.on('updated', () => { try { win.setTitleBarOverlay(overlay()); } catch {} });
   if (process.env.MYNOTES_DEVTOOLS) win.webContents.openDevTools({ mode: 'detach' });
 });

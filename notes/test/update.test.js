@@ -9,3 +9,8 @@ assert.strictEqual(newer(list, '0.10.0'), null);
 assert.strictEqual(newer([], '0.1.0'), null);
 
 console.log('notes update: ok');
+
+const withAsset = release('notes-v0.3.0', { assets: [{ name: 'MyNotes-Setup-0.3.0.exe', browser_download_url: 'https://github.com/x/a.exe', size: 5 }] });
+assert.deepStrictEqual(newer([withAsset], '0.2.0').asset, { url: 'https://github.com/x/a.exe', size: 5 });
+assert.strictEqual(newer([release('notes-v0.3.0')], '0.2.0').asset, null);
+console.log('notes update asset: ok');

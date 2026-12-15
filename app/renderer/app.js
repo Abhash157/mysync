@@ -330,6 +330,9 @@ function settingsHtml() {
           <label class="switch"><input type="checkbox" id="set-auto" data-change="autostart" ${s.autoStart ? 'checked' : ''} ${s.canAutoStart ? '' : 'disabled'}>
             <span>Start MySync when I sign in to Windows</span></label>
           ${s.canAutoStart ? '' : '<p class="hint mt8">Available in the installed version of MySync.</p>'}
+          <label class="switch mt8"><input type="checkbox" id="set-autoupdate" data-change="autoupdate" ${s.autoUpdate ? 'checked' : ''} ${s.canAutoStart ? '' : 'disabled'}>
+            <span>Update MySync automatically</span></label>
+          <p class="hint mt8">Installs new versions quietly in the background and restarts MySync. Your folders stay as they are.</p>
         </section>
 
         <section class="card">
@@ -1076,6 +1079,14 @@ document.addEventListener('change', async (event) => {
     cloudJoinDraft.name = event.target.value;
     if (!cloudJoinDraft.custom) cloudJoinDraft.dest = defaultDest(cloudJoinDraft.name);
     return showDialog(cloudJoinHtml());
+  }
+  if (event.target.dataset.change === 'autoupdate') {
+    try {
+      await api('settings:save', { autoUpdate: event.target.checked });
+    } catch (err) {
+      event.target.checked = !event.target.checked;
+      toast(err.message, 'err');
+    }
   }
   if (event.target.dataset.change === 'autostart') {
     try {

@@ -6,6 +6,7 @@ const DEFAULTS = {
   deviceName: null,
   onboarded: false,
   autoStart: true,
+  autoUpdate: false,
   trayHintShown: false,
   folders: [],
 };

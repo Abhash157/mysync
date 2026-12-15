@@ -670,6 +670,7 @@
     ['New note', () => newNote('')],
     ['New folder', () => newFolder('')],
     ['Check for updates', () => checkUpdate()],
+    ['Toggle automatic updates', () => toggleAutoUpdate()],
   ];
 
   // Right-click in the editor offers the usual blocks.
@@ -763,6 +764,12 @@
     await flush();
     const info = await api.pick();
     if (info) loadVault(info);
+  });
+  let autoUpdateOn = false;
+  api.getAutoUpdate().then((v) => { autoUpdateOn = v; });
+  const toggleAutoUpdate = guard(async () => {
+    autoUpdateOn = await api.setAutoUpdate(!autoUpdateOn);
+    toast(autoUpdateOn ? 'MyNotes will update itself in the background' : 'Automatic updates are off');
   });
   let checking = false;
   const checkUpdate = guard(async () => {
@@ -868,6 +875,7 @@
     }
   });
   api.onFocus(reload);
+  api.onFlush(() => flush());
 
   (async () => {
     await foldCopies().catch(() => {});

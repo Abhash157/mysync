@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './store.js';
 import { HostClient } from './host-client.js';
-import { newer, RELEASES } from './update.js';
+import { spawn } from 'node:child_process';
+import { newer, install, RELEASES } from './update.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(here, '..');
@@ -86,6 +87,30 @@ function folderList() {
   });
 }
 
+async function fetchReleases() {
+  const res = await net.fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MySync' }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+  return res.json();
+}
+
+// With "update automatically" on: look for a newer release now and then, install it quietly, and restart.
+let updating = false;
+async function autoUpdate() {
+  if (updating || quitting || !store.get('autoUpdate') || !app.isPackaged || process.env.MYSYNC_APP_TEST) return;
+  updating = true;
+  try {
+    const found = newer(await fetchReleases(), app.getVersion());
+    if (found && (await install(found, { net, tmpdir: app.getPath('temp'), spawn, fs, path }))) {
+      log(`installing MySync ${found.version}`);
+      app.quit();
+    }
+  } catch (err) {
+    log(`automatic update failed: ${err.message}`);
+  } finally {
+    updating = false;
+  }
+}
+
 function publicState() {
   return {
     version: app.getVersion(),
@@ -97,6 +122,7 @@ function publicState() {
     settings: {
       deviceName: store.get('deviceName') || os.hostname(),
       autoStart: store.get('autoStart'),
+      autoUpdate: !!store.get('autoUpdate'),
       canAutoStart: autoStartSupported(),
     },
     defaultJoinBase: path.join(app.getPath('documents'), 'MySync'),
@@ -416,12 +442,16 @@ function registerIpc() {
     return true;
   });
 
-  handle('settings:save', async ({ deviceName, autoStart }) => {
+  handle('settings:save', async ({ deviceName, autoStart, autoUpdate: autoUpd }) => {
     if (typeof deviceName === 'string') {
       const saved = await engineCall('setDeviceName', { name: deviceName });
       store.set('deviceName', saved);
     }
     if (typeof autoStart === 'boolean') setAutoStart(autoStart);
+    if (typeof autoUpd === 'boolean') {
+      store.set('autoUpdate', autoUpd);
+      if (autoUpd) autoUpdate();
+    }
     changed();
     return publicState().settings;
   });
@@ -489,9 +519,7 @@ function registerIpc() {
   handle('app:update', async () => {
     let releases;
     try {
-      const res = await net.fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'MySync' }, signal: AbortSignal.timeout(15000) });
-      if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-      releases = await res.json();
+      releases = await fetchReleases();
     } catch (err) {
       throw new Error(`Could not check for updates: ${err.message}`);
     }
@@ -536,6 +564,9 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc();
     createWindow();
     createTray();
+
+    setTimeout(autoUpdate, 20000).unref();
+    setInterval(autoUpdate, 6 * 3600 * 1000).unref();
 
     if (process.env.MYSYNC_APP_TEST) app.mysyncTest = { store, snapshots, showWindow, getHost: () => host, getWindow: () => win };
 
