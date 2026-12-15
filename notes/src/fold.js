@@ -8,7 +8,7 @@
 export const COPY = /^(.*)\.conflict-[0-9a-f]{7}\.md$/i;
 
 // A blank line or an empty bullet / to-do holds nothing worth asking about.
-const hollow = (line) => !line.replace(/^\s*(?:(?:[-*+>]|\d+[.)])\s*)?(?:\[[ xX]?\])?/, '').trim();
+const hollow = (line) => !line.replace(/^\s*(?:(?:[-*+>]|\d+[.)])\s*)?(?:\[[ xX-]?\])?/, '').trim();
 const key = (line) => line.trimEnd();
 
 // Pairs of line numbers [i, j] that a and b have in common, in order.

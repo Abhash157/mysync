@@ -155,6 +155,9 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; border-left
 .cm-bullet { color: var(--muted); }
 .cm-check { width: 15px; height: 15px; margin: 0 4px 0 0; vertical-align: -2px; accent-color: var(--accent); cursor: pointer; }
 .cm-done { color: var(--muted); text-decoration: line-through; }
+/* pending to-do: started, not finished */
+input[type=checkbox].pending { appearance: none; display: inline-grid; place-content: center; background: #f5c542; border-radius: 3px; }
+input[type=checkbox].pending::before { content: '-'; color: #222; font: 700 15px/1 "Segoe UI", sans-serif; margin-top: -2px; }
 .cm-hr { display: inline-block; width: 100%; border-top: 1px solid var(--line); vertical-align: middle; }
 .cm-editor .cm-line.cm-rawtable { font: .9em/1.8 Consolas, monospace; }
 .cm-table { padding: 6px 0; overflow-x: auto; white-space: normal; }

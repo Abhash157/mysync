@@ -36,7 +36,11 @@ try {
   assert.equal(await page.locator('#ed .cm-table').count(), 1);
   await page.screenshot({ path: path.join(shots, '1-welcome.png') });
 
-  // tick a box -> written to the file
+  // one click marks a box pending, the next ticks it -> written to the file
+  await page.locator('#ed .cm-check').first().click();
+  await until(() => /- \[-\] Try ticking/.test(file('Welcome.md')), 'pending saved');
+  await page.locator('#ed .cm-check.pending').waitFor();
+  await page.screenshot({ path: path.join(shots, '1b-pending.png') });
   await page.locator('#ed .cm-check').first().click();
   await until(() => /- \[x\] Try ticking/.test(file('Welcome.md')), 'checkbox saved');
 
@@ -55,10 +59,24 @@ try {
   await until(() => file('Groceries.md').endsWith('**bold**'), 'typed text saved');
   assert.equal(file('Groceries.md'), '# Shopping\n- [ ] milk\n- [ ] eggs\n\nplain text with **bold**');
 
+  // Ctrl+L on a selection moves every line and keeps it selected, so it can be pressed again
+  await page.keyboard.press('Control+Home');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+End');
+  for (const s of ['-', 'x', ' ']) {
+    await page.keyboard.press('Control+l');
+    await until(() => file('Groceries.md').includes(`- [${s}] milk\n- [${s}] eggs\n`), `both lines [${s}]`);
+  }
+  await page.keyboard.press('Control+End');
+
   // reading view renders it; ticking updates the source
   await page.keyboard.press('Control+e');
   assert.equal(await page.locator('#view h1').textContent(), 'Shopping');
   await page.locator('#view input[type=checkbox]').nth(1).click();
+  await until(() => file('Groceries.md').includes('- [-] eggs'), 'second box pending');
+  await page.locator('#view input.pending').click();
   await until(() => file('Groceries.md').includes('- [x] eggs'), 'second box saved');
   await page.screenshot({ path: path.join(shots, '2-groceries.png') });
 
@@ -122,10 +140,12 @@ try {
   assert.equal(await page.locator('#view').isVisible(), false);
   assert.equal(await page.locator('#ed .cm-h1').textContent(), 'Plan'); // the # is hidden
   await page.locator('#ed .cm-check').click();
-  await until(() => file('Plan.md').includes('- [x] ship'), 'ticked in live preview');
+  await until(() => file('Plan.md').includes('- [-] ship'), 'pending in live preview');
   await page.keyboard.press('Control+z');
-  await until(() => file('Plan.md').includes('- [ ] ship'), 'tick undone');
+  await until(() => file('Plan.md').includes('- [ ] ship'), 'pending undone');
   await page.locator('#ed .cm-check').click();
+  await page.locator('#ed .cm-check.pending').click();
+  await until(() => file('Plan.md').includes('- [x] ship'), 'ticked in live preview');
 
   // table: typed header, Tab builds and aligns it
   await page.locator('#ed .cm-content').focus();

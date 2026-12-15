@@ -25,7 +25,7 @@
     return restore(s);
   }
 
-  const LI = /^(\s*)([-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/;
+  const LI = /^(\s*)([-*+]|\d+[.)])\s+(?:\[([ xX-])\]\s+)?(.*)$/;
   const QUOTE = /^\s{0,3}>/;
   const HR = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
   const FENCE = /^(```|~~~)/;
@@ -60,8 +60,9 @@
       let body = inline(x.txt, resolve);
       let cls = '';
       if (x.chk !== undefined) {
-        const on = x.chk !== ' ';
-        body = `<input type="checkbox" data-l="${x.idx}"${on ? ' checked' : ''}> <span>${body}</span>`;
+        const on = x.chk === 'x' || x.chk === 'X';
+        const state = on ? ' checked' : x.chk === '-' ? ' class="pending"' : '';
+        body = `<input type="checkbox" data-l="${x.idx}"${state}> <span>${body}</span>`;
         cls = ` class="task${on ? ' done' : ''}"`;
       }
       h += `<li${cls}>${body}`;
@@ -137,10 +138,13 @@
     return blocks(L, 0, L.length, resolve);
   };
 
-  // Flip the checkbox on line `n` of the source text.
+  // A to-do goes: open [ ] -> pending [-] (started, not finished) -> done [x] -> open.
+  const nextState = (c) => (c === ' ' ? '-' : c === '-' ? 'x' : ' ');
+
+  // Move the checkbox on line `n` of the source text to its next state.
   const toggle = (src, n) => {
     const L = src.split('\n');
-    L[n] = L[n].replace(/^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\])/, (_, a, c, b) => a + (c === ' ' ? 'x' : ' ') + b);
+    L[n] = L[n].replace(/^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[)([ xX-])(\])/, (_, a, c, b) => a + nextState(c) + b);
     return L.join('\n');
   };
 
@@ -159,5 +163,5 @@
     return out;
   };
 
-  window.md = { render, inline: (s, resolve = () => true) => inline(s, resolve), toggle, headings, esc };
+  window.md = { render, inline: (s, resolve = () => true) => inline(s, resolve), toggle, nextState, headings, esc };
 })();

@@ -10,7 +10,7 @@ A tiny markdown notes app for Windows with an Obsidian-style layout: file explor
 | Ctrl+Shift+E | Switch between live preview and plain markdown (source) |
 | Ctrl+P | Command palette (also on right-click in the editor) |
 | Ctrl+Shift+F | Search all notes |
-| Ctrl+L | Turn the current line into a to-do / toggle it |
+| Ctrl+L | Turn the current line into a to-do / move it to the next state (open, pending, done) |
 | Ctrl+B / Ctrl+I | Bold / italic |
 | Enter, Tab, Shift+Tab | Continue list or to-do, indent, outdent |
 | Alt+Up / Alt+Down | Move the current line |

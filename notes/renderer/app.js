@@ -258,7 +258,7 @@
   const replace = (a, b, text) => { ed.setSelectionRange(a, b); ins(text); };
   const lineStart = (pos) => ed.value.lastIndexOf('\n', pos - 1) + 1;
   const lineEnd = (pos) => { const i = ed.value.indexOf('\n', pos); return i < 0 ? ed.value.length : i; };
-  const LIST = /^(\s*)(?:([-*+])|(\d+)([.)]))\s+(\[[ xX]\]\s+)?/;
+  const LIST = /^(\s*)(?:([-*+])|(\d+)([.)]))\s+(\[[ xX-]\]\s+)?/;
 
   // The caret as { n: line number, ch: column }, plus the text split into lines.
   function where(pos = ed.selectionStart) {
@@ -310,7 +310,7 @@
     const lines = ed.value.slice(ls, le).split('\n');
     const has = lines.every((l) => pattern.test(l));
     const out = lines.map((l, i) => {
-      const bare = l.replace(/^(#{1,6}\s+|>\s?|\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)/, '');
+      const bare = l.replace(/^(#{1,6}\s+|>\s?|\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX-]\]\s+)?)/, '');
       return has ? bare : (typeof prefix === 'function' ? prefix(i) : prefix) + bare;
     }).join('\n');
     replace(ls, le, out);
@@ -373,19 +373,39 @@
       wrap(e.key.toLowerCase() === 'b' ? '**' : '*');
     } else if (c && e.key.toLowerCase() === 'l') {
       e.preventDefault();
-      const ls = lineStart(a), le = lineEnd(a);
-      const line = ed.value.slice(ls, le);
-      let out;
-      if (/^(\s*(?:[-*+]|\d+[.)])\s+)\[[ xX]\]\s?/.test(line)) {
-        out = line.replace(/\[( |x|X)\]/, (_, ch) => (ch === ' ' ? '[x]' : '[ ]'));
-      } else if (LIST.test(line)) {
-        out = line.replace(/^(\s*(?:[-*+]|\d+[.)])\s+)/, '$1[ ] ');
-      } else {
-        out = line.replace(/^(\s*)/, '$1- [ ] ');
-      }
-      replace(ls, le, out);
+      toggleTodos();
     }
   };
+
+  // Ctrl+L, on every line the selection touches. Lines that are not to-dos yet become open ones;
+  // once all of them are, they move together to the state after the first one's.
+  function toggleTodos() {
+    const { doc, selection } = ed.view.state;
+    const { from, to } = selection.main;
+    const first = doc.lineAt(from).number;
+    let last = doc.lineAt(to).number;
+    if (last > first && to === doc.line(last).from) last--; // nothing of that line is selected
+    let lines = [];
+    for (let n = first; n <= last; n++) lines.push(doc.line(n));
+    if (lines.length > 1) lines = lines.filter((l) => l.text.trim());
+    if (!lines.length) return;
+
+    const todos = lines.map((l) => l.text.match(/^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX-])\]/));
+    let changes;
+    if (todos.every(Boolean)) {
+      const insert = window.md.nextState(todos[0][2]);
+      changes = lines.map((l, i) => ({ from: l.from + todos[i][1].length, to: l.from + todos[i][1].length + 1, insert }));
+    } else {
+      changes = lines.flatMap((l, i) => {
+        if (todos[i]) return [];
+        const item = l.text.match(/^\s*(?:[-*+]|\d+[.)])\s+/);
+        return [{ from: l.from + (item || l.text.match(/^\s*/))[0].length, insert: item ? '[ ] ' : '- [ ] ' }];
+      });
+    }
+    // Only the markers change, so the selection stays on the same text.
+    const set = ed.view.state.changes(changes);
+    ed.view.dispatch({ changes: set, selection: selection.map(set, 1), userEvent: 'input' });
+  }
   // Handled keys must not reach the editor (or the window shortcuts) as well.
   ed.dom.addEventListener('keydown', (e) => { editorKeys(e); if (e.defaultPrevented) e.stopPropagation(); }, true);
 
@@ -625,8 +645,8 @@
     ['Table: delete row', inTable('delRow')],
     ['Table: delete column', inTable('delCol')],
     ['Table: align', inTable('format')],
-    ['To-do list', editing(() => prefixLines('- [ ] ', /^\s*[-*+]\s+\[[ xX]\]/))],
-    ['Bullet list', editing(() => prefixLines('- ', /^\s*[-*+]\s+(?!\[[ xX]\])/))],
+    ['To-do list', editing(() => prefixLines('- [ ] ', /^\s*[-*+]\s+\[[ xX-]\]/))],
+    ['Bullet list', editing(() => prefixLines('- ', /^\s*[-*+]\s+(?!\[[ xX-]\])/))],
     ['Numbered list', editing(() => prefixLines((i) => `${i + 1}. `, /^\s*\d+[.)]\s/))],
     ['Heading 1', editing(() => prefixLines('# ', /^# /))],
     ['Heading 2', editing(() => prefixLines('## ', /^## /))],

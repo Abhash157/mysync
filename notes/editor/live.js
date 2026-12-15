@@ -219,20 +219,20 @@ function focusCell(view, from, r, c) {
 // ------------------------------------------------------------------ formatting in place
 
 class Check extends WidgetType {
-  constructor(on) { super(); this.on = on; }
-  eq(o) { return o.on === this.on; }
+  constructor(state) { super(); this.state = state; } // ' ', '-' (pending) or 'x'
+  eq(o) { return o.state === this.state; }
   ignoreEvent() { return true; }
   toDOM(view) {
     const box = document.createElement('input');
     box.type = 'checkbox';
-    box.className = 'cm-check';
-    box.checked = this.on;
+    box.className = this.state === '-' ? 'cm-check pending' : 'cm-check';
+    box.checked = this.state === 'x' || this.state === 'X';
     box.addEventListener('mousedown', (e) => e.preventDefault());
     box.addEventListener('click', (e) => {
       e.preventDefault();
       const line = view.state.doc.lineAt(view.posAtDOM(box));
-      const m = line.text.match(/\[([ xX])\]/);
-      if (m) view.dispatch({ changes: { from: line.from + m.index + 1, to: line.from + m.index + 2, insert: m[1] === ' ' ? 'x' : ' ' }, userEvent: 'input' });
+      const m = line.text.match(/\[([ xX-])\]/);
+      if (m) view.dispatch({ changes: { from: line.from + m.index + 1, to: line.from + m.index + 2, insert: md.nextState(m[1]) }, userEvent: 'input' });
     });
     return box;
   }
@@ -356,7 +356,7 @@ function decorate(state, hooks) {
       if (!here) add(l.from + at, l.to, Decoration.replace({ widget: new Text('cm-hr', '') }));
       continue;
     } else {
-      const item = rest.match(/^(\s*)([-*+]|\d+[.)])(\s+)(?:(\[([ xX])\])(?=\s|$))?/);
+      const item = rest.match(/^(\s*)([-*+]|\d+[.)])(\s+)(?:(\[([ xX-])\])(?=\s|$))?/);
       if (item) {
         const [all, indent, marker, space, box, state_] = item;
         const start = l.from + at + indent.length;
@@ -365,8 +365,8 @@ function decorate(state, hooks) {
         line(l.from, 'cm-item');
         if (box) {
           const boxFrom = bullet ? start : start + marker.length + space.length;
-          if (!inside(boxFrom, end)) add(boxFrom, end, Decoration.replace({ widget: new Check(state_ !== ' ') }));
-          if (state_ !== ' ' && end < l.to) add(end, l.to, mark('cm-done'));
+          if (!inside(boxFrom, end)) add(boxFrom, end, Decoration.replace({ widget: new Check(state_) }));
+          if ((state_ === 'x' || state_ === 'X') && end < l.to) add(end, l.to, mark('cm-done'));
         } else if (bullet && !inside(start, start + 1) && !(here && ranges.some((r) => r.head === start + 1))) {
           add(start, start + 1, Decoration.replace({ widget: new Text('cm-bullet', '•') }));
         }
